@@ -1,0 +1,47 @@
+{
+  "name": "notification-preferences-service",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "tsx --env-file=.env watch src/main.ts",
+    "build": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json",
+    "start": "node --env-file=.env dist/main.js",
+    "lint": "eslint \"src/**/*.ts\" \"tests/**/*.ts\"",
+    "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\"",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:watch": "vitest",
+    "db:migrate": "tsx --env-file=.env scripts/migrate.ts up",
+    "db:migrate:down": "tsx --env-file=.env scripts/migrate.ts down",
+    "db:seed": "tsx --env-file=.env scripts/seed.ts",
+    "db:reset": "npm run db:migrate:down && npm run db:migrate && npm run db:seed"
+  },
+  "dependencies": {
+    "fastify": "^4.28.1",
+    "kysely": "^0.27.4",
+    "luxon": "^3.5.0",
+    "pg": "^8.21.0",
+    "pino": "^9.5.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/luxon": "^3.4.2",
+    "@types/node": "^20.16.0",
+    "@types/pg": "^8.20.0",
+    "@typescript-eslint/eslint-plugin": "^8.8.0",
+    "@typescript-eslint/parser": "^8.8.0",
+    "eslint": "^8.57.1",
+    "pino-pretty": "^11.3.0",
+    "prettier": "^3.3.3",
+    "tsc-alias": "^1.8.17",
+    "tsx": "^4.19.1",
+    "typescript": "^5.6.2",
+    "vitest": "^2.1.0"
+  }
+}

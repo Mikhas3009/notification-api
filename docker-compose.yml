@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: notifications-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: notifications
+      POSTGRES_PASSWORD: notifications
+      POSTGRES_DB: notifications
+    ports:
+      - "55432:5432"
+    volumes:
+      - notifications-pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notifications -d notifications"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  postgres-test:
+    image: postgres:16-alpine
+    container_name: notifications-postgres-test
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: notifications_test
+      POSTGRES_PASSWORD: notifications_test
+      POSTGRES_DB: notifications_test
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notifications_test -d notifications_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  notifications-pg-data:
