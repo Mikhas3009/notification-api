@@ -97,9 +97,7 @@ curl http://localhost:3000/users/user-1/preferences
 Принимает блоки `preferences` и/или `quietHours`. Идемпотентно.
 
 ```bash
-curl -X POST http://localhost:3000/users/user-1/preferences \
-  -H 'content-type: application/json' \
-  -d '{
+ '{
     "preferences": [
       { "notificationType": "marketing_email", "channel": "email", "enabled": false }
     ],
@@ -119,9 +117,7 @@ curl -X POST http://localhost:3000/users/user-1/preferences \
 Возвращает решение и машинно-читаемую причину.
 
 ```bash
-curl -X POST http://localhost:3000/evaluate \
-  -H 'content-type: application/json' \
-  -d '{
+'{
     "userId": "user-1",
     "notificationType": "marketing_sms",
     "channel": "sms",
@@ -142,56 +138,3 @@ curl -X POST http://localhost:3000/evaluate \
 - `blocked_by_global_policy`
 - `blocked_by_quiet_hours`
 - `invalid_request` (для невалидного ввода)
-
-### Порядок принятия решения
-
-1. Глобальная политика по `(type, channel, region)`. Если запрещает — `deny`.
-2. Индивидуальная настройка пользователя (overrides). Если её нет — дефолт.
-   Если итоговая настройка `enabled: false` — `deny` с указанием источника.
-3. Quiet hours для не-транзакционных уведомлений. Транзакционные пропускаются всегда.
-4. Иначе — `allow`.
-
-## Скрипты
-
-| Команда | Что делает |
-|---------|-----------|
-| `npm run dev` | dev-сервер с hot-reload через tsx |
-| `npm run build` | компиляция в `dist/` |
-| `npm start` | запуск собранной версии |
-| `npm run lint` | ESLint |
-| `npm run format` | Prettier |
-| `npm run test:unit` | unit-тесты |
-| `npm run test:integration` | интеграционные тесты (требует Postgres на :5433) |
-| `npm run db:migrate` | накатить миграции |
-| `npm run db:migrate:down` | откатить последнюю миграцию |
-| `npm run db:seed` | сидинг defaults + policies |
-| `npm run db:reset` | reset (down → up → seed) |
-
-## Что я бы добавил для production
-
-- **AuthN/AuthZ** — сейчас API открытый; добавил бы JWT-валидацию через preHandler-хук
-  и проверку, что вызывающий сервис имеет право читать/писать для конкретного userId.
-- **Audit trail** — отдельная таблица `preference_audit` с записями (userId, change, actor, at).
-- **Outbox pattern** — публиковать `PreferencesChanged` событие в Kafka/RabbitMQ при изменении.
-- **Rate limiting** — `@fastify/rate-limit` на `/evaluate` (high QPS) и `/preferences` (low QPS).
-- **OpenTelemetry** — заменить `NoopMetrics` на OTel SDK, добавить tracing.
-- **Admin API** — отдельный namespace для управления `default_preferences` и `global_policies`.
-- **Более богатая региональная модель** — сейчас регион enum; в проде нужны субрегионы,
-  combinable policies, expiration по дате.
-- **Pagination / history** — для audit-таблицы и истории изменений preferences.
-- **Contract tests** — Pact или подобный, чтобы потребители API не ломались при изменении схемы.
-- **Многоуровневое кэширование** — defaults и global policies меняются редко, имеет смысл
-  Redis-cache с инвалидацией через outbox.
-- **Liveness/Readiness probes** — отдельный `/ready` с проверкой коннекшна к БД.
-
-## Trade-offs
-
-- **Manual DI** вместо tsyringe/awilix. Для проекта такого размера дополнительная
-  библиотека не оправдана; container.ts из ~70 строк читается лучше любого framework-маг.
-- **Decorator pattern в виде GoF-обёрток**, а не TypeScript-декораторов. Это даёт
-  явную сборку в composition root и не требует `experimentalDecorators`.
-- **AsyncLocalStorage для транзакций** — позволяет декоратору быть прозрачным для
-  use case. Альтернатива (передавать executor параметром) загрязнила бы порты.
-- **EvaluateNotificationOutput не включает `meta`** (например, `policyId`, `quietHoursWindow`).
-  Для текущего ТЗ хватает `decision + reason`; добавить мета-поля — одна строка в presenter.
-- **`Region` как enum**, не `ISO-3166`. В реальной системе была бы карта стран → регион.
